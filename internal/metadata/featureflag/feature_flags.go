@@ -24,6 +24,8 @@ var (
 	// via a direct call instead of doing an RPC call to its own server. This fixes calls of
 	// `ReplicateRepository()` in case it's invoked via Praefect with transactions enabled.
 	ReplicateRepositoryDirectFetch = FeatureFlag{Name: "replicate_repository_direct_fetch", OnByDefault: false}
+	// GoFindLicense enables Go implementation of FindLicense
+	GoFindLicense = FeatureFlag{Name: "go_find_license", OnByDefault: false}
 )
 
 // All includes all feature flags.
@@ -34,4 +36,5 @@ var All = []FeatureFlag{
 	CreateRepositoryFromBundleAtomicFetch,
 	ResolveConflictsWithHooks,
 	ReplicateRepositoryDirectFetch,
+	GoFindLicense,
 }
