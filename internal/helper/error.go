@@ -40,6 +40,9 @@ func ErrFailedPrecondition(err error) error { return wrapError(codes.FailedPreco
 // ErrUnavailable wraps err with codes.Unavailable, unless err is already a gRPC error.
 func ErrUnavailable(err error) error { return wrapError(codes.Unavailable, err) }
 
+// ErrAlreadyExists wraps err with codes.AlreadyExists, unless err is already a gRPC error.
+func ErrAlreadyExists(err error) error { return wrapError(codes.AlreadyExists, err) }
+
 // wrapError wraps the given error with the error code unless it's already a gRPC error. If given
 // nil it will return nil.
 func wrapError(code codes.Code, err error) error {
