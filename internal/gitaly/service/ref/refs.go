@@ -203,7 +203,7 @@ func (s *server) findAllTags(ctx context.Context, repo *localrepo.Repo, sortFiel
 
 	currentState := stateTag
 	catfileInfoIter = gitpipe.CatfileInfoFilter(ctx, catfileInfoIter,
-		func(r gitpipe.CatfileInfoResult) bool {
+		func(r *gitpipe.CatfileInfoResult) bool {
 			switch currentState {
 			case stateTag:
 				// If we've got a tag, then we want to also see its peeled object.

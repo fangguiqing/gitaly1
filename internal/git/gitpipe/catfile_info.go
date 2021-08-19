@@ -29,7 +29,7 @@ type CatfileInfoResult struct {
 // results. Any error received via the channel or encountered in this step will cause the pipeline
 // to fail. Context cancellation will gracefully halt the pipeline.
 func CatfileInfo(ctx context.Context, catfile catfile.Batch, revisionIterator RevisionIterator) CatfileInfoIterator {
-	resultChan := make(chan CatfileInfoResult)
+	resultChan := make(chan *CatfileInfoResult)
 
 	go func() {
 		defer close(resultChan)
@@ -39,13 +39,13 @@ func CatfileInfo(ctx context.Context, catfile catfile.Batch, revisionIterator Re
 
 			objectInfo, err := catfile.Info(ctx, revlistResult.OID.Revision())
 			if err != nil {
-				sendCatfileInfoResult(ctx, resultChan, CatfileInfoResult{
+				sendCatfileInfoResult(ctx, resultChan, &CatfileInfoResult{
 					err: fmt.Errorf("retrieving object info for %q: %w", revlistResult.OID, err),
 				})
 				return
 			}
 
-			if isDone := sendCatfileInfoResult(ctx, resultChan, CatfileInfoResult{
+			if isDone := sendCatfileInfoResult(ctx, resultChan, &CatfileInfoResult{
 				ObjectName: revlistResult.ObjectName,
 				ObjectInfo: objectInfo,
 			}); isDone {
@@ -54,7 +54,7 @@ func CatfileInfo(ctx context.Context, catfile catfile.Batch, revisionIterator Re
 		}
 
 		if err := revisionIterator.Err(); err != nil {
-			sendCatfileInfoResult(ctx, resultChan, CatfileInfoResult{err: err})
+			sendCatfileInfoResult(ctx, resultChan, &CatfileInfoResult{err: err})
 			return
 		}
 	}()
@@ -70,7 +70,7 @@ func CatfileInfo(ctx context.Context, catfile catfile.Batch, revisionIterator Re
 // the pipeline to fail. Context cancellation will gracefully halt the pipeline. Note that with this
 // pipeline step, the resulting catfileInfoResults will never have an object name.
 func CatfileInfoAllObjects(ctx context.Context, repo *localrepo.Repo) CatfileInfoIterator {
-	resultChan := make(chan CatfileInfoResult)
+	resultChan := make(chan *CatfileInfoResult)
 
 	go func() {
 		defer close(resultChan)
@@ -86,7 +86,7 @@ func CatfileInfoAllObjects(ctx context.Context, repo *localrepo.Repo) CatfileInf
 			},
 		}, git.WithStderr(&stderr))
 		if err != nil {
-			sendCatfileInfoResult(ctx, resultChan, CatfileInfoResult{
+			sendCatfileInfoResult(ctx, resultChan, &CatfileInfoResult{
 				err: fmt.Errorf("spawning cat-file failed: %w", err),
 			})
 			return
@@ -100,13 +100,13 @@ func CatfileInfoAllObjects(ctx context.Context, repo *localrepo.Repo) CatfileInf
 					break
 				}
 
-				sendCatfileInfoResult(ctx, resultChan, CatfileInfoResult{
+				sendCatfileInfoResult(ctx, resultChan, &CatfileInfoResult{
 					err: fmt.Errorf("parsing object info: %w", err),
 				})
 				return
 			}
 
-			if isDone := sendCatfileInfoResult(ctx, resultChan, CatfileInfoResult{
+			if isDone := sendCatfileInfoResult(ctx, resultChan, &CatfileInfoResult{
 				ObjectInfo: objectInfo,
 			}); isDone {
 				return
@@ -114,7 +114,7 @@ func CatfileInfoAllObjects(ctx context.Context, repo *localrepo.Repo) CatfileInf
 		}
 
 		if err := cmd.Wait(); err != nil {
-			sendCatfileInfoResult(ctx, resultChan, CatfileInfoResult{
+			sendCatfileInfoResult(ctx, resultChan, &CatfileInfoResult{
 				err: fmt.Errorf("cat-file failed: %w, stderr: %q", err, stderr),
 			})
 			return
@@ -129,8 +129,8 @@ func CatfileInfoAllObjects(ctx context.Context, repo *localrepo.Repo) CatfileInf
 // CatfileInfoFilter filters the catfileInfoResults from the provided channel with the filter
 // function: if the filter returns `false` for a given item, then it will be dropped from the
 // pipeline. Errors cannot be filtered and will always be passed through.
-func CatfileInfoFilter(ctx context.Context, it CatfileInfoIterator, filter func(CatfileInfoResult) bool) CatfileInfoIterator {
-	resultChan := make(chan CatfileInfoResult)
+func CatfileInfoFilter(ctx context.Context, it CatfileInfoIterator, filter func(*CatfileInfoResult) bool) CatfileInfoIterator {
+	resultChan := make(chan *CatfileInfoResult)
 
 	go func() {
 		defer close(resultChan)
@@ -145,7 +145,7 @@ func CatfileInfoFilter(ctx context.Context, it CatfileInfoIterator, filter func(
 		}
 
 		if err := it.Err(); err != nil {
-			if sendCatfileInfoResult(ctx, resultChan, CatfileInfoResult{err: err}) {
+			if sendCatfileInfoResult(ctx, resultChan, &CatfileInfoResult{err: err}) {
 				return
 			}
 		}
@@ -156,7 +156,7 @@ func CatfileInfoFilter(ctx context.Context, it CatfileInfoIterator, filter func(
 	}
 }
 
-func sendCatfileInfoResult(ctx context.Context, ch chan<- CatfileInfoResult, result CatfileInfoResult) bool {
+func sendCatfileInfoResult(ctx context.Context, ch chan<- *CatfileInfoResult, result *CatfileInfoResult) bool {
 	// In case the context has been cancelled, we have a race between observing an error from
 	// the killed Git process and observing the context cancellation itself. But if we end up
 	// here because of cancellation of the Git process, we don't want to pass that one down the

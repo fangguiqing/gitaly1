@@ -7,12 +7,12 @@ type CatfileInfoIterator interface {
 	// Err returns the first error that was encountered.
 	Err() error
 	// Result returns the current item.
-	Result() CatfileInfoResult
+	Result() *CatfileInfoResult
 }
 
 // NewCatfileInfoIterator returns a new CatfileInfoIterator for the given items.
-func NewCatfileInfoIterator(items []CatfileInfoResult) CatfileInfoIterator {
-	itemChan := make(chan CatfileInfoResult, len(items))
+func NewCatfileInfoIterator(items []*CatfileInfoResult) CatfileInfoIterator {
+	itemChan := make(chan *CatfileInfoResult, len(items))
 	for _, item := range items {
 		itemChan <- item
 	}
@@ -24,8 +24,8 @@ func NewCatfileInfoIterator(items []CatfileInfoResult) CatfileInfoIterator {
 }
 
 type catfileInfoIterator struct {
-	ch     <-chan CatfileInfoResult
-	result CatfileInfoResult
+	ch     <-chan *CatfileInfoResult
+	result *CatfileInfoResult
 }
 
 func (it *catfileInfoIterator) Next() bool {
@@ -43,9 +43,12 @@ func (it *catfileInfoIterator) Next() bool {
 }
 
 func (it *catfileInfoIterator) Err() error {
-	return it.result.err
+	if it.result != nil {
+		return it.result.err
+	}
+	return nil
 }
 
-func (it *catfileInfoIterator) Result() CatfileInfoResult {
+func (it *catfileInfoIterator) Result() *CatfileInfoResult {
 	return it.result
 }

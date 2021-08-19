@@ -42,7 +42,7 @@ func (s *server) ListAllCommits(
 	token := request.GetPaginationParams().GetPageToken()
 	waitingForToken := token != ""
 
-	catfileInfoIter = gitpipe.CatfileInfoFilter(ctx, catfileInfoIter, func(r gitpipe.CatfileInfoResult) bool {
+	catfileInfoIter = gitpipe.CatfileInfoFilter(ctx, catfileInfoIter, func(r *gitpipe.CatfileInfoResult) bool {
 		if waitingForToken {
 			waitingForToken = r.ObjectInfo.Oid != git.ObjectID(token)
 			// We also skip the token itself, thus we always return `false`

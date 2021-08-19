@@ -7,12 +7,12 @@ type CatfileObjectIterator interface {
 	// Err returns the first error that was encountered.
 	Err() error
 	// Result returns the current item.
-	Result() CatfileObjectResult
+	Result() *CatfileObjectResult
 }
 
 // NewCatfileObjectIterator returns a new CatfileObjectIterator for the given items.
-func NewCatfileObjectIterator(items []CatfileObjectResult) CatfileObjectIterator {
-	itemChan := make(chan CatfileObjectResult, len(items))
+func NewCatfileObjectIterator(items []*CatfileObjectResult) CatfileObjectIterator {
+	itemChan := make(chan *CatfileObjectResult, len(items))
 	for _, item := range items {
 		itemChan <- item
 	}
@@ -24,8 +24,8 @@ func NewCatfileObjectIterator(items []CatfileObjectResult) CatfileObjectIterator
 }
 
 type catfileObjectIterator struct {
-	ch     <-chan CatfileObjectResult
-	result CatfileObjectResult
+	ch     <-chan *CatfileObjectResult
+	result *CatfileObjectResult
 }
 
 func (it *catfileObjectIterator) Next() bool {
@@ -46,6 +46,6 @@ func (it *catfileObjectIterator) Err() error {
 	return it.result.err
 }
 
-func (it *catfileObjectIterator) Result() CatfileObjectResult {
+func (it *catfileObjectIterator) Result() *CatfileObjectResult {
 	return it.result
 }
