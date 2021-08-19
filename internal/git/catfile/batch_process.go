@@ -72,24 +72,21 @@ func (bc *BatchCache) newBatchProcess(ctx context.Context, repo git.RepositoryEx
 	return b, nil
 }
 
-func (b *batchProcess) reader(revision git.Revision, expectedType string) (*Object, error) {
-	b.Lock()
-	defer b.Unlock()
+func (b *batchProcess) request(revision git.Revision) error {
+	if _, err := fmt.Fprintln(b.w, revision.String()); err != nil {
+		return err
+	}
 
+	return nil
+}
+
+func (b *batchProcess) read(revision git.Revision) (*Object, error) {
 	if b.n == 1 {
 		// Consume linefeed
 		if _, err := b.r.ReadByte(); err != nil {
 			return nil, err
 		}
 		b.n--
-	}
-
-	if b.n != 0 {
-		return nil, fmt.Errorf("cannot create new Object: batch contains %d unread bytes", b.n)
-	}
-
-	if _, err := fmt.Fprintln(b.w, revision.String()); err != nil {
-		return nil, err
 	}
 
 	oi, err := ParseObjectInfo(b.r)
@@ -99,17 +96,6 @@ func (b *batchProcess) reader(revision git.Revision, expectedType string) (*Obje
 
 	b.n = oi.Size + 1
 
-	if oi.Type != expectedType {
-		// This is a programmer error and it should never happen. But if it does,
-		// we need to leave the cat-file process in a good state
-		if _, err := io.CopyN(ioutil.Discard, b.r, b.n); err != nil {
-			return nil, err
-		}
-		b.n = 0
-
-		return nil, NotFoundError{error: fmt.Errorf("expected %s to be a %s, got %s", oi.Oid, expectedType, oi.Type)}
-	}
-
 	return &Object{
 		ObjectInfo: *oi,
 		Reader: &batchReader{
@@ -117,6 +103,38 @@ func (b *batchProcess) reader(revision git.Revision, expectedType string) (*Obje
 			r:            io.LimitReader(b.r, oi.Size),
 		},
 	}, nil
+}
+
+func (b *batchProcess) reader(revision git.Revision, expectedType string) (*Object, error) {
+	b.Lock()
+	defer b.Unlock()
+
+	if b.n != 0 && b.n != 1 {
+		return nil, fmt.Errorf("cannot create new Object: batch contains %d unread bytes", b.n)
+	}
+
+	if err := b.request(revision); err != nil {
+		return nil, err
+	}
+
+	object, err := b.read(revision)
+	if err != nil {
+		return nil, err
+	}
+
+	if object.ObjectInfo.Type != expectedType {
+		// This is a programmer error and it should never happen. But if it does,
+		// we need to leave the cat-file process in a good state
+		if _, err := io.CopyN(ioutil.Discard, b.r, b.n); err != nil {
+			return nil, err
+		}
+		b.n = 0
+
+		return nil, NotFoundError{error: fmt.Errorf("expected %s to be a %s, got %s",
+			object.ObjectInfo.Oid, expectedType, object.ObjectInfo.Type)}
+	}
+
+	return object, nil
 }
 
 func (b *batchProcess) consume(nBytes int) {
