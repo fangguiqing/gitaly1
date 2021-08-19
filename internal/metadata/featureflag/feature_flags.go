@@ -8,7 +8,7 @@ var (
 	GoSetConfig = FeatureFlag{Name: "go_set_config", OnByDefault: false}
 	// FindAllTagsPipeline enables the alternative pipeline implementation for finding
 	// tags via FindAllTags.
-	FindAllTagsPipeline = FeatureFlag{Name: "find_all_tags_pipeline", OnByDefault: false}
+	FindAllTagsPipeline = FeatureFlag{Name: "find_all_tags_pipeline", OnByDefault: true}
 	// QuarantinedResolveCOnflicts enables use of a quarantine object directory for ResolveConflicts.
 	QuarantinedResolveConflicts = FeatureFlag{Name: "quarantined_resolve_conflicts", OnByDefault: false}
 	// GoUserApplyPatch enables the Go implementation of UserApplyPatch

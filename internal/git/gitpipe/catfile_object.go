@@ -34,30 +34,40 @@ func CatfileObject(
 	catfileProcess catfile.Batch,
 	it CatfileInfoIterator,
 ) CatfileObjectIterator {
+	requestChan := make(chan CatfileInfoResult)
+	go func() {
+		defer close(requestChan)
+
+		for it.Next() {
+			catfileInfoResult := it.Result()
+
+			if err := catfileProcess.Request(ctx, catfileInfoResult.ObjectInfo.Oid.Revision()); err != nil {
+				sendCatfileInfoResult(ctx, requestChan, CatfileInfoResult{
+					err: fmt.Errorf("requesting object: %w", err),
+				})
+				return
+			}
+
+			if isDone := sendCatfileInfoResult(ctx, requestChan, CatfileInfoResult{
+				ObjectInfo: catfileInfoResult.ObjectInfo,
+			}); isDone {
+				return
+			}
+		}
+
+		if err := it.Err(); err != nil {
+			sendCatfileInfoResult(ctx, requestChan, CatfileInfoResult{err: err})
+			return
+		}
+	}()
+
+	it = &catfileInfoIterator{
+		ch: requestChan,
+	}
+
 	resultChan := make(chan CatfileObjectResult)
 	go func() {
 		defer close(resultChan)
-
-		sendResult := func(result CatfileObjectResult) bool {
-			// In case the context has been cancelled, we have a race between observing
-			// an error from the killed Git process and observing the context
-			// cancellation itself. But if we end up here because of cancellation of the
-			// Git process, we don't want to pass that one down the pipeline but instead
-			// just stop the pipeline gracefully. We thus have this check here up front
-			// to error messages from the Git process.
-			select {
-			case <-ctx.Done():
-				return true
-			default:
-			}
-
-			select {
-			case resultChan <- result:
-				return false
-			case <-ctx.Done():
-				return true
-			}
-		}
 
 		var objectReader *signallingReader
 
@@ -76,16 +86,9 @@ func CatfileObject(
 				}
 			}
 
-			if err := catfileProcess.Request(ctx, catfileInfoResult.ObjectInfo.Oid.Revision()); err != nil {
-				sendResult(CatfileObjectResult{
-					err: fmt.Errorf("requesting object: %w", err),
-				})
-				return
-			}
-
 			object, err := catfileProcess.Read(ctx)
 			if err != nil {
-				sendResult(CatfileObjectResult{
+				sendCatfileObjectResult(ctx, resultChan, CatfileObjectResult{
 					err: fmt.Errorf("reading object: %w", err),
 				})
 				return
@@ -96,7 +99,7 @@ func CatfileObject(
 				doneCh: make(chan interface{}),
 			}
 
-			if isDone := sendResult(CatfileObjectResult{
+			if isDone := sendCatfileObjectResult(ctx, resultChan, CatfileObjectResult{
 				ObjectName:   catfileInfoResult.ObjectName,
 				ObjectInfo:   catfileInfoResult.ObjectInfo,
 				ObjectReader: objectReader,
@@ -106,7 +109,7 @@ func CatfileObject(
 		}
 
 		if err := it.Err(); err != nil {
-			sendResult(CatfileObjectResult{err: err})
+			sendCatfileObjectResult(ctx, resultChan, CatfileObjectResult{err: err})
 			return
 		}
 	}()
@@ -130,4 +133,25 @@ func (r *signallingReader) Read(p []byte) (int, error) {
 		})
 	}
 	return n, err
+}
+
+func sendCatfileObjectResult(ctx context.Context, ch chan<- CatfileObjectResult, result CatfileObjectResult) bool {
+	// In case the context has been cancelled, we have a race between observing
+	// an error from the killed Git process and observing the context
+	// cancellation itself. But if we end up here because of cancellation of the
+	// Git process, we don't want to pass that one down the pipeline but instead
+	// just stop the pipeline gracefully. We thus have this check here up front
+	// to error messages from the Git process.
+	select {
+	case <-ctx.Done():
+		return true
+	default:
+	}
+
+	select {
+	case ch <- result:
+		return false
+	case <-ctx.Done():
+		return true
+	}
 }
