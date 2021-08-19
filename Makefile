@@ -277,7 +277,7 @@ test-go: prepare-tests ${GO_JUNIT_REPORT}
 	${Q}${GO_JUNIT_REPORT} <${TEST_OUTPUT} >${TEST_REPORT}
 	${Q}exit `cat ${TEST_EXIT}`
 
-.PHONY: test
+.PHONY: bench
 ## Run Go benchmarks.
 bench: TEST_OPTIONS := ${TEST_OPTIONS} -bench=. -run=^$
 bench: ${BENCHMARK_REPO} test-go
@@ -560,4 +560,4 @@ ${TEST_REPO_GIT}:
 	${GIT} -C $@ fsck --no-progress
 
 ${BENCHMARK_REPO}:
-	${GIT} clone --bare ${GIT_QUIET} https://gitlab.com/gitlab-org/gitlab.git $@
+	${GIT} clone --bare --no-local ${GIT_QUIET} /home/pks/Development/gitlab/repositories/@hashed/a6/80/a68072e80f075e89bc74a300101a9e71e8363bdb542182580162553462480a52.git $@

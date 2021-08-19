@@ -421,6 +421,24 @@ func TestInvalidRepoFindDefaultBranchNameRequest(t *testing.T) {
 	}
 }
 
+func BenchmarkFindAllTags(b *testing.B) {
+	cfg, client := setupRefServiceWithoutRepo(b)
+
+	repoProto, _ := gittest.CloneRepo(b, cfg, cfg.Storages[0], gittest.CloneRepoOpts{
+		SourceRepo: "benchmark.git",
+	})
+
+	ctx, cancel := testhelper.Context()
+	defer cancel()
+
+	for i := 0; i < b.N; i++ {
+		_, err := client.FindAllTags(ctx, &gitalypb.FindAllTagsRequest{
+			Repository: repoProto,
+		})
+		require.NoError(b, err)
+	}
+}
+
 func TestSuccessfulFindAllTagsRequest(t *testing.T) {
 	testhelper.NewFeatureSets([]featureflag.FeatureFlag{
 		featureflag.FindAllTagsPipeline,
