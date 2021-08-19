@@ -76,26 +76,17 @@ func CatfileObject(
 				}
 			}
 
-			var object *catfile.Object
-			var err error
-
-			objectType := catfileInfoResult.ObjectInfo.Type
-			switch objectType {
-			case "tag":
-				object, err = catfileProcess.Tag(ctx, catfileInfoResult.ObjectInfo.Oid.Revision())
-			case "commit":
-				object, err = catfileProcess.Commit(ctx, catfileInfoResult.ObjectInfo.Oid.Revision())
-			case "tree":
-				object, err = catfileProcess.Tree(ctx, catfileInfoResult.ObjectInfo.Oid.Revision())
-			case "blob":
-				object, err = catfileProcess.Blob(ctx, catfileInfoResult.ObjectInfo.Oid.Revision())
-			default:
-				err = fmt.Errorf("unknown object type %q", objectType)
-			}
-
-			if err != nil {
+			if err := catfileProcess.Request(ctx, catfileInfoResult.ObjectInfo.Oid.Revision()); err != nil {
 				sendResult(CatfileObjectResult{
 					err: fmt.Errorf("requesting object: %w", err),
+				})
+				return
+			}
+
+			object, err := catfileProcess.Read(ctx)
+			if err != nil {
+				sendResult(CatfileObjectResult{
+					err: fmt.Errorf("reading object: %w", err),
 				})
 				return
 			}

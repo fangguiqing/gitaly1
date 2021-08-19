@@ -80,7 +80,7 @@ func (b *batchProcess) request(revision git.Revision) error {
 	return nil
 }
 
-func (b *batchProcess) read(revision git.Revision) (*Object, error) {
+func (b *batchProcess) read() (*Object, error) {
 	if b.n == 1 {
 		// Consume linefeed
 		if _, err := b.r.ReadByte(); err != nil {
@@ -117,7 +117,7 @@ func (b *batchProcess) reader(revision git.Revision, expectedType string) (*Obje
 		return nil, err
 	}
 
-	object, err := b.read(revision)
+	object, err := b.read()
 	if err != nil {
 		return nil, err
 	}

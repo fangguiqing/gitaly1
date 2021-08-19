@@ -26,6 +26,9 @@ type Batch interface {
 	Commit(ctx context.Context, revision git.Revision) (*Object, error)
 	Blob(ctx context.Context, revision git.Revision) (*Object, error)
 	Tag(ctx context.Context, revision git.Revision) (*Object, error)
+
+	Request(ctx context.Context, revision git.Revision) (error)
+	Read(ctx context.Context) (*Object, error)
 }
 
 type batch struct {
@@ -34,6 +37,14 @@ type batch struct {
 	*batchProcess
 	cancel func()
 	closed bool
+}
+
+func (c *batch) Request(ctx context.Context, revision git.Revision) (error) {
+	return c.batchProcess.request(revision)
+}
+
+func (c *batch) Read(ctx context.Context) (*Object, error) {
+	return c.batchProcess.read()
 }
 
 // Info returns an ObjectInfo if spec exists. If the revision does not exist
@@ -164,6 +175,24 @@ func (ib *instrumentedBatch) Info(ctx context.Context, revision git.Revision) (*
 	ib.catfileLookupCounter.WithLabelValues("info").Inc()
 
 	return ib.Batch.Info(ctx, revision)
+}
+
+func (ib *instrumentedBatch) Request(ctx context.Context, revision git.Revision) (error) {
+	ctx, finish := ib.startSpan(ctx, "Batch.Request", revision)
+	defer finish()
+
+	ib.catfileLookupCounter.WithLabelValues("tree").Inc()
+
+	return ib.Batch.Request(ctx, revision)
+}
+
+func (ib *instrumentedBatch) Read(ctx context.Context) (*Object, error) {
+	ctx, finish := ib.startSpan(ctx, "Batch.Read", "")
+	defer finish()
+
+	ib.catfileLookupCounter.WithLabelValues("read").Inc()
+
+	return ib.Batch.Read(ctx)
 }
 
 func (ib *instrumentedBatch) Tree(ctx context.Context, revision git.Revision) (*Object, error) {
