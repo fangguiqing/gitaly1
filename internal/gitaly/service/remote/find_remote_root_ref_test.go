@@ -67,8 +67,8 @@ func TestFindRemoteRootRefWithUnbornRemoteHead(t *testing.T) {
 	defer cancel()
 
 	for _, request := range []*gitalypb.FindRemoteRootRefRequest{
-		&gitalypb.FindRemoteRootRefRequest{Repository: remoteRepo, Remote: "foo"},
-		&gitalypb.FindRemoteRootRefRequest{Repository: remoteRepo, RemoteUrl: "file://" + clientRepoPath},
+		{Repository: remoteRepo, Remote: "foo"},
+		{Repository: remoteRepo, RemoteUrl: "file://" + clientRepoPath},
 	} {
 		response, err := client.FindRemoteRootRef(ctx, request)
 		testassert.GrpcEqualErr(t, status.Error(codes.NotFound, "no remote HEAD found"), err)

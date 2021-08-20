@@ -63,7 +63,7 @@ func buildBinary(t testing.TB, dstDir, name string, buildOnce *sync.Once) {
 			require.NoError(t, os.MkdirAll(dstDir, os.ModePerm))
 			targetPath := filepath.Join(dstDir, name)
 			CopyFile(t, binPath, targetPath)
-			require.NoError(t, os.Chmod(targetPath, 0777))
+			require.NoError(t, os.Chmod(targetPath, 0o777))
 		}
 	}()
 
