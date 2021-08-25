@@ -31,7 +31,7 @@ var (
 	mergeBranchHeadBefore = "281d3a76f31c812dbf48abce82ccf6860adedd81"
 )
 
-func TestSuccessfulMerge(t *testing.T) {
+func TestUserMergeBranch_successful(t *testing.T) {
 	t.Parallel()
 
 	ctx, cancel := testhelper.Context()
@@ -161,7 +161,7 @@ func TestUserMergeBranch_quarantine(t *testing.T) {
 	require.False(t, exists, "quarantined commit should have been discarded")
 }
 
-func TestSuccessfulMerge_stableMergeIDs(t *testing.T) {
+func TestUserMergeBranch_stableMergeIDs(t *testing.T) {
 	t.Parallel()
 
 	ctx, cancel := testhelper.Context()
@@ -232,7 +232,7 @@ func TestSuccessfulMerge_stableMergeIDs(t *testing.T) {
 	})
 }
 
-func TestAbortedMerge(t *testing.T) {
+func TestUserMergeBranch_abort(t *testing.T) {
 	t.Parallel()
 
 	ctx, cancel := testhelper.Context()
@@ -297,7 +297,7 @@ func TestAbortedMerge(t *testing.T) {
 	}
 }
 
-func TestFailedMergeConcurrentUpdate(t *testing.T) {
+func TestUserMergeBranch_concurrentUpdate(t *testing.T) {
 	t.Parallel()
 
 	ctx, cancel := testhelper.Context()
@@ -407,7 +407,7 @@ func TestUserMergeBranch_ambiguousReference(t *testing.T) {
 	require.Equal(t, []string{mergeBranchHeadBefore, commitToMerge}, commit.ParentIds)
 }
 
-func TestFailedMergeDueToHooks(t *testing.T) {
+func TestUserMergeBranch_failingHooks(t *testing.T) {
 	t.Parallel()
 
 	ctx, cancel := testhelper.Context()
@@ -500,7 +500,7 @@ func TestUserMergeBranch_conflict(t *testing.T) {
 	require.Nil(t, firstResponse)
 }
 
-func TestSuccessfulUserFFBranchRequest(t *testing.T) {
+func TestUserFFBranch_successful(t *testing.T) {
 	t.Parallel()
 
 	ctx, cancel := testhelper.Context()
@@ -533,7 +533,7 @@ func TestSuccessfulUserFFBranchRequest(t *testing.T) {
 	require.Equal(t, commitID, text.ChompBytes(newBranchHead), "branch head not updated")
 }
 
-func TestFailedUserFFBranchRequest(t *testing.T) {
+func TestUserFFBranch_failure(t *testing.T) {
 	t.Parallel()
 
 	ctx, cancel := testhelper.Context()
@@ -622,7 +622,7 @@ func TestFailedUserFFBranchRequest(t *testing.T) {
 	}
 }
 
-func TestFailedUserFFBranchDueToHooks(t *testing.T) {
+func TestUserFFBranch_failingHooks(t *testing.T) {
 	t.Parallel()
 
 	ctx, cancel := testhelper.Context()
@@ -700,7 +700,7 @@ func TestUserFFBranch_ambiguousReference(t *testing.T) {
 	require.Equal(t, commitID, text.ChompBytes(newBranchHead), "branch head not updated")
 }
 
-func TestSuccessfulUserMergeToRefRequest(t *testing.T) {
+func TestUserMergeToRef_successful(t *testing.T) {
 	t.Parallel()
 
 	ctx, cancel := testhelper.Context()
@@ -807,7 +807,7 @@ func TestSuccessfulUserMergeToRefRequest(t *testing.T) {
 	}
 }
 
-func TestConflictsOnUserMergeToRefRequest(t *testing.T) {
+func TestUserMergeToRef_conflicts(t *testing.T) {
 	t.Parallel()
 
 	ctx, cleanup := testhelper.Context()
@@ -998,7 +998,7 @@ func TestUserMergeToRef_stableMergeID(t *testing.T) {
 	}, commit)
 }
 
-func TestFailedUserMergeToRefRequest(t *testing.T) {
+func TestUserMergeToRef_failure(t *testing.T) {
 	t.Parallel()
 
 	ctx, cleanup := testhelper.Context()
@@ -1095,7 +1095,7 @@ func TestFailedUserMergeToRefRequest(t *testing.T) {
 	}
 }
 
-func TestUserMergeToRefIgnoreHooksRequest(t *testing.T) {
+func TestUserMergeToRef_ignoreHooksRequest(t *testing.T) {
 	t.Parallel()
 
 	ctx, cleanup := testhelper.Context()
