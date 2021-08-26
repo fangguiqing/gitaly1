@@ -1,6 +1,7 @@
 package operations
 
 import (
+	"context"
 	"fmt"
 	"io/ioutil"
 	"os"
@@ -17,6 +18,7 @@ import (
 	"gitlab.com/gitlab-org/gitaly/v14/internal/gitaly/config"
 	"gitlab.com/gitlab-org/gitaly/v14/internal/helper"
 	"gitlab.com/gitlab-org/gitaly/v14/internal/helper/text"
+	"gitlab.com/gitlab-org/gitaly/v14/internal/metadata/featureflag"
 	"gitlab.com/gitlab-org/gitaly/v14/internal/testhelper"
 	"gitlab.com/gitlab-org/gitaly/v14/internal/testhelper/testassert"
 	"gitlab.com/gitlab-org/gitaly/v14/proto/go/gitalypb"
@@ -32,10 +34,13 @@ var (
 )
 
 func TestSuccessfulMerge(t *testing.T) {
-	t.Parallel()
+	testhelper.NewFeatureSets([]featureflag.FeatureFlag{
+		featureflag.Git2GoMergeGob,
+	}).Run(t, testSuccessfulMerge)
+}
 
-	ctx, cancel := testhelper.Context()
-	defer cancel()
+func testSuccessfulMerge(t *testing.T, ctx context.Context) {
+	t.Parallel()
 
 	ctx, cfg, repoProto, repoPath, client := setupOperationsService(t, ctx)
 
@@ -116,10 +121,13 @@ func TestSuccessfulMerge(t *testing.T) {
 }
 
 func TestUserMergeBranch_quarantine(t *testing.T) {
-	t.Parallel()
+	testhelper.NewFeatureSets([]featureflag.FeatureFlag{
+		featureflag.Git2GoMergeGob,
+	}).Run(t, testUserMergeBranchQuarantine)
+}
 
-	ctx, cancel := testhelper.Context()
-	defer cancel()
+func testUserMergeBranchQuarantine(t *testing.T, ctx context.Context) {
+	t.Parallel()
 
 	ctx, cfg, repoProto, repoPath, client := setupOperationsService(t, ctx)
 	repo := localrepo.NewTestRepo(t, cfg, repoProto)
@@ -162,10 +170,13 @@ func TestUserMergeBranch_quarantine(t *testing.T) {
 }
 
 func TestSuccessfulMerge_stableMergeIDs(t *testing.T) {
-	t.Parallel()
+	testhelper.NewFeatureSets([]featureflag.FeatureFlag{
+		featureflag.Git2GoMergeGob,
+	}).Run(t, testSuccessfulMergeStableMergeIDs)
+}
 
-	ctx, cancel := testhelper.Context()
-	defer cancel()
+func testSuccessfulMergeStableMergeIDs(t *testing.T, ctx context.Context) {
+	t.Parallel()
 
 	ctx, cfg, repoProto, repoPath, client := setupOperationsService(t, ctx)
 
@@ -233,10 +244,13 @@ func TestSuccessfulMerge_stableMergeIDs(t *testing.T) {
 }
 
 func TestAbortedMerge(t *testing.T) {
-	t.Parallel()
+	testhelper.NewFeatureSets([]featureflag.FeatureFlag{
+		featureflag.Git2GoMergeGob,
+	}).Run(t, testAbortedMerge)
+}
 
-	ctx, cancel := testhelper.Context()
-	defer cancel()
+func testAbortedMerge(t *testing.T, ctx context.Context) {
+	t.Parallel()
 
 	ctx, cfg, repoProto, repoPath, client := setupOperationsService(t, ctx)
 
@@ -298,10 +312,13 @@ func TestAbortedMerge(t *testing.T) {
 }
 
 func TestFailedMergeConcurrentUpdate(t *testing.T) {
-	t.Parallel()
+	testhelper.NewFeatureSets([]featureflag.FeatureFlag{
+		featureflag.Git2GoMergeGob,
+	}).Run(t, testFailedMergeConcurrentUpdate)
+}
 
-	ctx, cancel := testhelper.Context()
-	defer cancel()
+func testFailedMergeConcurrentUpdate(t *testing.T, ctx context.Context) {
+	t.Parallel()
 
 	ctx, cfg, repoProto, repoPath, client := setupOperationsService(t, ctx)
 
@@ -343,10 +360,13 @@ func TestFailedMergeConcurrentUpdate(t *testing.T) {
 }
 
 func TestUserMergeBranch_ambiguousReference(t *testing.T) {
-	t.Parallel()
+	testhelper.NewFeatureSets([]featureflag.FeatureFlag{
+		featureflag.Git2GoMergeGob,
+	}).Run(t, testUserMergeBranchAmbiguousReference)
+}
 
-	ctx, cancel := testhelper.Context()
-	defer cancel()
+func testUserMergeBranchAmbiguousReference(t *testing.T, ctx context.Context) {
+	t.Parallel()
 
 	ctx, cfg, repoProto, repoPath, client := setupOperationsService(t, ctx)
 
@@ -408,10 +428,13 @@ func TestUserMergeBranch_ambiguousReference(t *testing.T) {
 }
 
 func TestFailedMergeDueToHooks(t *testing.T) {
-	t.Parallel()
+	testhelper.NewFeatureSets([]featureflag.FeatureFlag{
+		featureflag.Git2GoMergeGob,
+	}).Run(t, testFailedMergeDueToHooks)
+}
 
-	ctx, cancel := testhelper.Context()
-	defer cancel()
+func testFailedMergeDueToHooks(t *testing.T, ctx context.Context) {
+	t.Parallel()
 
 	ctx, cfg, repo, repoPath, client := setupOperationsService(t, ctx)
 
@@ -459,10 +482,13 @@ func TestFailedMergeDueToHooks(t *testing.T) {
 }
 
 func TestUserMergeBranch_conflict(t *testing.T) {
-	t.Parallel()
+	testhelper.NewFeatureSets([]featureflag.FeatureFlag{
+		featureflag.Git2GoMergeGob,
+	}).Run(t, testUserMergeBranchConflict)
+}
 
-	ctx, cancel := testhelper.Context()
-	defer cancel()
+func testUserMergeBranchConflict(t *testing.T, ctx context.Context) {
+	t.Parallel()
 
 	ctx, cfg, repoProto, repoPath, client := setupOperationsService(t, ctx)
 
@@ -701,10 +727,13 @@ func TestUserFFBranch_ambiguousReference(t *testing.T) {
 }
 
 func TestSuccessfulUserMergeToRefRequest(t *testing.T) {
-	t.Parallel()
+	testhelper.NewFeatureSets([]featureflag.FeatureFlag{
+		featureflag.Git2GoMergeGob,
+	}).Run(t, testSuccessfulUserMergeToRefRequest)
+}
 
-	ctx, cancel := testhelper.Context()
-	defer cancel()
+func testSuccessfulUserMergeToRefRequest(t *testing.T, ctx context.Context) {
+	t.Parallel()
 
 	ctx, cfg, repoProto, repoPath, client := setupOperationsService(t, ctx)
 
@@ -808,10 +837,13 @@ func TestSuccessfulUserMergeToRefRequest(t *testing.T) {
 }
 
 func TestConflictsOnUserMergeToRefRequest(t *testing.T) {
-	t.Parallel()
+	testhelper.NewFeatureSets([]featureflag.FeatureFlag{
+		featureflag.Git2GoMergeGob,
+	}).Run(t, testConflictsOnUserMergeToRefRequest)
+}
 
-	ctx, cleanup := testhelper.Context()
-	defer cleanup()
+func testConflictsOnUserMergeToRefRequest(t *testing.T, ctx context.Context) {
+	t.Parallel()
 
 	ctx, cfg, repoProto, repoPath, client := setupOperationsService(t, ctx)
 	repo := localrepo.NewTestRepo(t, cfg, repoProto)
@@ -946,10 +978,13 @@ func buildUserMergeToRefRequest(t testing.TB, cfg config.Cfg, repo *gitalypb.Rep
 }
 
 func TestUserMergeToRef_stableMergeID(t *testing.T) {
-	t.Parallel()
+	testhelper.NewFeatureSets([]featureflag.FeatureFlag{
+		featureflag.Git2GoMergeGob,
+	}).Run(t, testUserMergeToRefStableMergeID)
+}
 
-	ctx, cleanup := testhelper.Context()
-	defer cleanup()
+func testUserMergeToRefStableMergeID(t *testing.T, ctx context.Context) {
+	t.Parallel()
 
 	ctx, cfg, repoProto, repoPath, client := setupOperationsService(t, ctx)
 
@@ -999,10 +1034,13 @@ func TestUserMergeToRef_stableMergeID(t *testing.T) {
 }
 
 func TestFailedUserMergeToRefRequest(t *testing.T) {
-	t.Parallel()
+	testhelper.NewFeatureSets([]featureflag.FeatureFlag{
+		featureflag.Git2GoMergeGob,
+	}).Run(t, testFailedUserMergeToRefRequest)
+}
 
-	ctx, cleanup := testhelper.Context()
-	defer cleanup()
+func testFailedUserMergeToRefRequest(t *testing.T, ctx context.Context) {
+	t.Parallel()
 
 	ctx, cfg, repo, repoPath, client := setupOperationsService(t, ctx)
 
@@ -1096,10 +1134,13 @@ func TestFailedUserMergeToRefRequest(t *testing.T) {
 }
 
 func TestUserMergeToRefIgnoreHooksRequest(t *testing.T) {
-	t.Parallel()
+	testhelper.NewFeatureSets([]featureflag.FeatureFlag{
+		featureflag.Git2GoMergeGob,
+	}).Run(t, testUserMergeToRefIgnoreHooksRequest)
+}
 
-	ctx, cleanup := testhelper.Context()
-	defer cleanup()
+func testUserMergeToRefIgnoreHooksRequest(t *testing.T, ctx context.Context) {
+	t.Parallel()
 
 	ctx, cfg, repo, repoPath, client := setupOperationsService(t, ctx)
 
