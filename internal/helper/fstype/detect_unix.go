@@ -1,4 +1,5 @@
-// +build darwin dragonfly freebsd
+//go:build darwin && dragonfly && freebsd
+//+build darwin dragonfly freebsd
 
 package fstype
 
