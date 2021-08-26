@@ -8,9 +8,13 @@ var (
 	GoSetConfig = FeatureFlag{Name: "go_set_config", OnByDefault: true}
 	// PackObjectsHookWithSidechannel enables Unix socket sidechannels in 'gitaly-hooks git pack-objects'.
 	PackObjectsHookWithSidechannel = FeatureFlag{Name: "pack_objects_hook_with_sidechannel", OnByDefault: false}
+	// UserMergeBranchAccessError changes error handling such that errors returned by Rails'
+	// access checks are returned via error details instead of via the PreReceiveError field.
+	UserMergeBranchAccessError = FeatureFlag{Name: "user_merge_branch_access_error", OnByDefault: false}
 )
 
 // All includes all feature flags.
 var All = []FeatureFlag{
 	GoSetConfig,
+	UserMergeBranchAccessError,
 }
