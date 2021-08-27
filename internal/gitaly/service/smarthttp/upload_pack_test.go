@@ -18,7 +18,6 @@ import (
 	"gitlab.com/gitlab-org/gitaly/internal/git"
 	"gitlab.com/gitlab-org/gitaly/internal/git/gittest"
 	"gitlab.com/gitlab-org/gitaly/internal/git/pktline"
-	"gitlab.com/gitlab-org/gitaly/internal/metadata/featureflag"
 	"gitlab.com/gitlab-org/gitaly/internal/testhelper"
 	"gitlab.com/gitlab-org/gitaly/internal/testhelper/testcfg"
 	"gitlab.com/gitlab-org/gitaly/proto/go/gitalypb"
@@ -30,14 +29,20 @@ const (
 	clientCapabilities = `multi_ack_detailed no-done side-band-64k thin-pack include-tag ofs-delta deepen-since deepen-not filter agent=git/2.18.0`
 )
 
-func TestSuccessfulUploadPackRequest(t *testing.T) {
-	testhelper.NewFeatureSets([]featureflag.FeatureFlag{
-		featureflag.UploadPackGitalyHooks,
-	}).Run(t, testSuccessfulUploadPackRequest)
+func runTestWithAndWithoutConfigOptions(t *testing.T, tf func(t *testing.T, ctx context.Context, opts ...testcfg.Option), opts ...testcfg.Option) {
+	ctx, cancel := testhelper.Context()
+	defer cancel()
+
+	tf(t, ctx)
+	tf(t, ctx, opts...)
 }
 
-func testSuccessfulUploadPackRequest(t *testing.T, ctx context.Context) {
-	cfg, repo, _ := testcfg.BuildWithRepo(t)
+func TestSuccessfulUploadPackRequest(t *testing.T) {
+	runTestWithAndWithoutConfigOptions(t, testSuccessfulUploadPackRequest, testcfg.WithPackObjectsCacheEnabled())
+}
+
+func testSuccessfulUploadPackRequest(t *testing.T, ctx context.Context, opts ...testcfg.Option) {
+	cfg, repo, _ := testcfg.BuildWithRepo(t, opts...)
 
 	testhelper.ConfigureGitalyHooksBin(t, cfg)
 
@@ -106,13 +111,11 @@ func testSuccessfulUploadPackRequest(t *testing.T, ctx context.Context) {
 }
 
 func TestUploadPackRequestWithGitConfigOptions(t *testing.T) {
-	testhelper.NewFeatureSets([]featureflag.FeatureFlag{
-		featureflag.UploadPackGitalyHooks,
-	}).Run(t, testUploadPackRequestWithGitConfigOptions)
+	runTestWithAndWithoutConfigOptions(t, testUploadPackRequestWithGitConfigOptions, testcfg.WithPackObjectsCacheEnabled())
 }
 
-func testUploadPackRequestWithGitConfigOptions(t *testing.T, ctx context.Context) {
-	cfg, repo, _ := testcfg.BuildWithRepo(t)
+func testUploadPackRequestWithGitConfigOptions(t *testing.T, ctx context.Context, opts ...testcfg.Option) {
+	cfg, repo, _ := testcfg.BuildWithRepo(t, opts...)
 
 	testhelper.ConfigureGitalyHooksBin(t, cfg)
 
@@ -173,13 +176,11 @@ func testUploadPackRequestWithGitConfigOptions(t *testing.T, ctx context.Context
 }
 
 func TestUploadPackRequestWithGitProtocol(t *testing.T) {
-	testhelper.NewFeatureSets([]featureflag.FeatureFlag{
-		featureflag.UploadPackGitalyHooks,
-	}).Run(t, testUploadPackRequestWithGitProtocol)
+	runTestWithAndWithoutConfigOptions(t, testUploadPackRequestWithGitProtocol, testcfg.WithPackObjectsCacheEnabled())
 }
 
-func testUploadPackRequestWithGitProtocol(t *testing.T, ctx context.Context) {
-	cfg, repo, _ := testcfg.BuildWithRepo(t)
+func testUploadPackRequestWithGitProtocol(t *testing.T, ctx context.Context, opts ...testcfg.Option) {
+	cfg, repo, _ := testcfg.BuildWithRepo(t, opts...)
 
 	readProto, cfg := gittest.EnableGitProtocolV2Support(t, cfg)
 
@@ -220,13 +221,11 @@ func testUploadPackRequestWithGitProtocol(t *testing.T, ctx context.Context) {
 // on 'deepen' requests even though the request is being handled just
 // fine from the client perspective.
 func TestSuccessfulUploadPackDeepenRequest(t *testing.T) {
-	testhelper.NewFeatureSets([]featureflag.FeatureFlag{
-		featureflag.UploadPackGitalyHooks,
-	}).Run(t, testSuccessfulUploadPackDeepenRequest)
+	runTestWithAndWithoutConfigOptions(t, testSuccessfulUploadPackDeepenRequest, testcfg.WithPackObjectsCacheEnabled())
 }
 
-func testSuccessfulUploadPackDeepenRequest(t *testing.T, ctx context.Context) {
-	cfg, repo, _ := testcfg.BuildWithRepo(t)
+func testSuccessfulUploadPackDeepenRequest(t *testing.T, ctx context.Context, opts ...testcfg.Option) {
+	cfg, repo, _ := testcfg.BuildWithRepo(t, opts...)
 
 	serverSocketPath := runSmartHTTPServer(t, cfg)
 
@@ -244,7 +243,7 @@ func testSuccessfulUploadPackDeepenRequest(t *testing.T, ctx context.Context) {
 }
 
 func TestUploadPackWithPackObjectsHook(t *testing.T) {
-	cfg, repo, repoPath := testcfg.BuildWithRepo(t)
+	cfg, repo, repoPath := testcfg.BuildWithRepo(t, testcfg.WithPackObjectsCacheEnabled())
 	cfg.BinDir = testhelper.TempDir(t)
 
 	outputPath := filepath.Join(cfg.BinDir, "output")
@@ -283,13 +282,11 @@ func TestUploadPackWithPackObjectsHook(t *testing.T) {
 }
 
 func TestFailedUploadPackRequestDueToValidationError(t *testing.T) {
-	testhelper.NewFeatureSets([]featureflag.FeatureFlag{
-		featureflag.UploadPackGitalyHooks,
-	}).Run(t, testFailedUploadPackRequestDueToValidationError)
+	runTestWithAndWithoutConfigOptions(t, testFailedUploadPackRequestDueToValidationError, testcfg.WithPackObjectsCacheEnabled())
 }
 
-func testFailedUploadPackRequestDueToValidationError(t *testing.T, ctx context.Context) {
-	cfg := testcfg.Build(t)
+func testFailedUploadPackRequestDueToValidationError(t *testing.T, ctx context.Context, opts ...testcfg.Option) {
+	cfg := testcfg.Build(t, opts...)
 
 	serverSocketPath := runSmartHTTPServer(t, cfg)
 
@@ -376,13 +373,11 @@ func extractPackDataFromResponse(t *testing.T, buf *bytes.Buffer) ([]byte, int, 
 }
 
 func TestUploadPackRequestForPartialCloneSuccess(t *testing.T) {
-	testhelper.NewFeatureSets([]featureflag.FeatureFlag{
-		featureflag.UploadPackGitalyHooks,
-	}).Run(t, testUploadPackRequestForPartialCloneSuccess)
+	runTestWithAndWithoutConfigOptions(t, testUploadPackRequestForPartialCloneSuccess, testcfg.WithPackObjectsCacheEnabled())
 }
 
-func testUploadPackRequestForPartialCloneSuccess(t *testing.T, ctx context.Context) {
-	cfg, _, repoPath := testcfg.BuildWithRepo(t)
+func testUploadPackRequestForPartialCloneSuccess(t *testing.T, ctx context.Context, opts ...testcfg.Option) {
+	cfg, _, repoPath := testcfg.BuildWithRepo(t, opts...)
 
 	testhelper.ConfigureGitalyHooksBin(t, cfg)
 
