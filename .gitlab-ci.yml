@@ -216,6 +216,10 @@ test:
       # version in `datastore.CheckPostgresVersion()`.
       - POSTGRES_VERSION: "11-alpine"
         TEST_TARGET: [ test, test-with-praefect ]
+  rules:
+    - if: $CI_MERGE_REQUEST_IID
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: '$CI_COMMIT_BRANCH =~ /^[\d-]+-stable$/'
 
 test:coverage:
   <<: *test_definition
@@ -228,6 +232,10 @@ test:coverage:
   variables:
     <<: *test_variables
     TEST_TARGET: "cover"
+  rules:
+    - if: $CI_MERGE_REQUEST_IID
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: '$CI_COMMIT_BRANCH =~ /^[\d-]+-stable$/'
 
 test:pgbouncer:
   <<: *test_definition
@@ -256,6 +264,10 @@ test:pgbouncer:
     # We need to enable per-build networking such that the PgBouncer service
     # can reach Postgres.
     TEST_TARGET: "test-with-praefect"
+  rules:
+    - if: $CI_MERGE_REQUEST_IID
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: '$CI_COMMIT_BRANCH =~ /^[\d-]+-stable$/'
 
 test:nightly:
   <<: *test_definition
@@ -278,6 +290,10 @@ test:praefect_smoke:
     - ruby -rerb -e 'ERB.new(ARGF.read).run' _support/config.praefect.toml.ci-sql-test.erb > config.praefect.toml
     - ./_build/bin/praefect -config config.praefect.toml sql-ping
     - ./_build/bin/praefect -config config.praefect.toml sql-migrate
+  rules:
+    - if: $CI_MERGE_REQUEST_IID
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: '$CI_COMMIT_BRANCH =~ /^[\d-]+-stable$/'
 
 test:sha256:
   <<: *test_definition
@@ -285,6 +301,10 @@ test:sha256:
     matrix:
       - TEST_TARGET: [ test, test-with-praefect ]
         GITALY_TESTING_ENABLE_SHA256: "YesPlease"
+  rules:
+    - if: $CI_MERGE_REQUEST_IID
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: '$CI_COMMIT_BRANCH =~ /^[\d-]+-stable$/'
 
 test:fips:
   <<: *test_definition
@@ -360,6 +380,10 @@ verify:docs:
   stage: analyze
   script:
     - make lint-docs
+  rules:
+    - if: $CI_MERGE_REQUEST_IID
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: '$CI_COMMIT_BRANCH =~ /^[\d-]+-stable$/'
 
 verify:
   needs: []
@@ -378,6 +402,10 @@ verify:
       - ruby/proto/gitaly/*
       - proto/go/gitalypb/*
     when: on_failure
+  rules:
+    - if: $CI_MERGE_REQUEST_IID
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: '$CI_COMMIT_BRANCH =~ /^[\d-]+-stable$/'
 
 dbschema:
   needs: []
@@ -397,6 +425,10 @@ dbschema:
     paths:
       - _support/praefect-schema.sql
     when: on_failure
+  rules:
+    - if: $CI_MERGE_REQUEST_IID
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: '$CI_COMMIT_BRANCH =~ /^[\d-]+-stable$/'
 
 semgrep-sast:
   needs: []
@@ -408,7 +440,6 @@ semgrep-sast:
       when: never
     - if: $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_MERGE_REQUEST_IID
-    - if: $CI_COMMIT_TAG
 
 license_scanning:
   needs: []
@@ -418,7 +449,6 @@ license_scanning:
       when: never
     - if: $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_MERGE_REQUEST_IID
-    - if: $CI_COMMIT_TAG
   variables:
     LICENSE_FINDER_CLI_OPTS: '--aggregate-paths=. ruby'
 
@@ -430,7 +460,6 @@ gemnasium-dependency_scanning:
       when: never
     - if: $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_MERGE_REQUEST_IID
-    - if: $CI_COMMIT_TAG
 
 secret_detection:
   needs: []
@@ -440,7 +469,6 @@ secret_detection:
       when: never
     - if: $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_MERGE_REQUEST_IID
-    - if: $CI_COMMIT_TAG
 
 publish-proto-gem:
   needs: []
