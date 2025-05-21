@@ -173,6 +173,8 @@ func (c BundledGitEnvironmentConstructor) Construct(cfg config.Cfg) (_ Execution
 		"git-remote-https":   "gitaly-git-remote-http",
 		"git-remote-ftp":     "gitaly-git-remote-http",
 		"git-remote-ftps":    "gitaly-git-remote-http",
+		"git-remote-s3":      "git-remote-gloffloading",
+		"git-remote-gcp":     "git-remote-gloffloading",
 	} {
 		target := target + c.Suffix
 		targetPath := filepath.Join(cfg.RuntimeDir, target)

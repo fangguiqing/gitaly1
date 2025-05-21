@@ -20,7 +20,7 @@ const buildDir = "_build/bin"
 //
 //go:embed _build/bin/gitaly-hooks _build/bin/gitaly-ssh _build/bin/gitaly-lfs-smudge _build/bin/gitaly-gpg
 //go:embed _build/bin/gitaly-git-*
-//go:embed _build/bin/git-remote-gloffloading
+//go:embed _build/bin/git-remote-gloffloading-*
 var packedBinariesFS embed.FS
 
 // UnpackAuxiliaryBinaries unpacks the packed auxiliary binaries of Gitaly into destination directory.
