@@ -1,5 +1,9 @@
 # Gitaly changelog
 
+## 17.11.3 (2025-05-21)
+
+No changes.
+
 ## 17.11.2 (2025-05-07)
 
 No changes.
