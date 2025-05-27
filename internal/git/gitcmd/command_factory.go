@@ -532,6 +532,7 @@ func (cf *ExecCommandFactory) newCommand(ctx context.Context, repo storage.Repos
 		commandOpts = append(commandOpts, command.WithFinalizer(cf.trace2Finalizer(trace2Manager)))
 	}
 
+	env = append(env, "GIT_ALTERNATE_OBJECT_DIRECTORIES=/tmp/alternates/offloading/.git/objects")
 	commandOpts = append(
 		commandOpts,
 		command.WithEnvironment(env),

@@ -82,6 +82,8 @@ func (s *server) sshUploadPack(ctx context.Context, req *gitalypb.SSHUploadPackW
 		gitcmd.WithGitProtocol(s.logger, req),
 		gitcmd.WithConfig(config...),
 		gitcmd.WithPackObjectsHookEnv(objectHash, repoProto, "ssh"),
+		gitcmd.WithEnv("GIT_ALTERNATE_OBJECT_DIRECTORIES=/tmp/offloading/objects"),
+		gitcmd.WithEnv("GIT_NO_LAZY_FETCH=0"),
 	}
 
 	timeoutTicker := s.uploadPackRequestTimeoutTickerFactory()

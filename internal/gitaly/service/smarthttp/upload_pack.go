@@ -141,6 +141,8 @@ func (s *server) runUploadPack(ctx context.Context, req *gitalypb.PostUploadPack
 		gitcmd.WithGitProtocol(s.logger, req),
 		gitcmd.WithConfig(gitConfig...),
 		gitcmd.WithPackObjectsHookEnv(objectHash, req.GetRepository(), "http"),
+		gitcmd.WithEnv("GIT_ALTERNATE_OBJECT_DIRECTORIES=/tmp/offloading/objects"),
+		gitcmd.WithEnv("GIT_NO_LAZY_FETCH=0"),
 	}
 
 	cmd, err := repo.Exec(ctx, gitcmd.Command{
