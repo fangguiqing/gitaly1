@@ -158,14 +158,13 @@ func (r *RemoteHelper) FetchCommand(ctx context.Context, fetchRequest git.FetchR
 
 	_, _ = r.logWriter.Write([]byte(fmt.Sprintf("Fetched packs %s\n", strings.Join(packs, ", "))))
 
-	destDir, exists := os.LookupEnv("GIT_ALTERNATE_OBJECT_DIRECTORIES")
+	destObjectDir, exists := os.LookupEnv("GIT_ALTERNATE_OBJECT_DIRECTORIES")
 	if !exists {
 		panic("GIT_ALTERNATE_OBJECT_DIRECTORIES environment variable not set")
 	}
 
-	// Need to download into the pack sub-directory of the object dir.
-	destDir = path.Join(destDir, "pack")
-	err = os.MkdirAll(destDir, 0755)
+	destPackDir := path.Join(destObjectDir, "pack")
+	err = os.MkdirAll(destPackDir, 0755)
 	if err != nil {
 		return nil, err
 	}
