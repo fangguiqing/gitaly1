@@ -163,7 +163,7 @@ func (c BundledGitEnvironmentConstructor) Construct(cfg config.Cfg) (_ Execution
 	}()
 
 	skipSuffixTargets := map[string]bool{
-		"git-remote-offloading": true,
+		"git-remote-gloffloading": true,
 	}
 	for executable, _target := range map[string]string{
 		"git":                "gitaly-git",

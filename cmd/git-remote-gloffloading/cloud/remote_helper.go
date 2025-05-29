@@ -171,7 +171,7 @@ func (r *RemoteHelper) FetchCommand(ctx context.Context, fetchRequest git.FetchR
 
 	for _, f := range packs {
 		source := f
-		destination := path.Join(destDir, path.Base(f))
+		destination := path.Join(destObjectDir, path.Base(f))
 		err := r.download(ctx, source, destination)
 		if err != nil {
 			return nil, err
