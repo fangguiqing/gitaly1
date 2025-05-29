@@ -162,7 +162,10 @@ func (c BundledGitEnvironmentConstructor) Construct(cfg config.Cfg) (_ Execution
 		}
 	}()
 
-	for executable, target := range map[string]string{
+	skipSuffixTargets := map[string]bool{
+		"git-remote-offloading": true,
+	}
+	for executable, _target := range map[string]string{
 		"git":                "gitaly-git",
 		"git-receive-pack":   "gitaly-git",
 		"git-upload-pack":    "gitaly-git",
@@ -175,7 +178,11 @@ func (c BundledGitEnvironmentConstructor) Construct(cfg config.Cfg) (_ Execution
 		"git-remote-s3":      "git-remote-gloffloading",
 		"git-remote-gcp":     "git-remote-gloffloading",
 	} {
-		target := target + c.Suffix
+		target := _target + c.Suffix
+		if _, skipSuffix := skipSuffixTargets[_target]; skipSuffix {
+			target = _target
+		}
+
 		targetPath := filepath.Join(cfg.RuntimeDir, target)
 
 		if err := unix.Access(targetPath, unix.X_OK); err != nil {
