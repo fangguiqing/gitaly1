@@ -7,11 +7,15 @@ import (
 	"gitlab.com/gitlab-org/gitaly/v16/internal/git"
 	"gocloud.dev/blob"
 	"io"
+	"log"
+	"math/rand"
 	"os"
+	"os/signal"
 	"path"
 	"strconv"
 	"strings"
 	"syscall"
+	"time"
 )
 
 type HelperOptions struct {
@@ -85,8 +89,8 @@ func (r *RemoteHelper) resolvePackfiles(ctx context.Context) ([]string, error) {
 }
 
 func (r *RemoteHelper) CapabilitiesCommand() (err error) {
-	for _, cap := range capabilities {
-		if err = r.WriteLn(cap); err != nil {
+	for _, capability := range capabilities {
+		if err = r.WriteLn(capability); err != nil {
 			return err
 		}
 	}
@@ -114,36 +118,79 @@ func (r *RemoteHelper) ListCommand(ctx context.Context, listRequest git.ListRequ
 	return r.WriteLn("")
 }
 
-func (r *RemoteHelper) download(ctx context.Context, source string, destination string) (err error) {
-	debugMessage := fmt.Sprintf("Copying %s to %s\n", source, destination)
-	_, err = r.logWriter.Write([]byte(debugMessage))
-	if err != nil {
-		return err
+func randSleepBetweenMS(a, b int) {
+	if a < 0 || b < 0 {
+		return
 	}
+
+	if b < a {
+		a, b = b, a
+	}
+
+	ms := a + rand.Intn(b-a)
+	time.Sleep(time.Duration(ms) * time.Millisecond)
+}
+
+func (r *RemoteHelper) download(ctx context.Context, source string, destination string) (err error) {
+	var lockFile *os.File
+	var lockFileErr error
 
 	lockFilePath := destination + ".lock"
 
-	var lockFile *os.File
-	if lockFile, err = os.OpenFile(lockFilePath, os.O_RDWR|os.O_CREATE|os.O_EXCL|os.O_SYNC, 0644); err != nil {
-		return err
+	timeout := time.After(60 * time.Second) // TODO: make this a flag or env variable.
+	sigChan := make(chan os.Signal, 1)
+	signal.Notify(sigChan)
+	defer signal.Stop(sigChan)
+
+	go func(lockFilePath string, lockFile **os.File) {
+		s := <-sigChan
+		log.Println("Received signal:", s)
+		if *lockFile != nil {
+			log.Println("Unlinking lock:", lockFilePath)
+			if removeErr := os.Remove(lockFilePath); removeErr != nil {
+				log.Println("Error removing lock file:", removeErr)
+			}
+		}
+	}(lockFilePath, &lockFile)
+
+	for {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-timeout:
+			return errors.New("timed out waiting for lock")
+		default:
+			lockFile, lockFileErr = os.OpenFile(lockFilePath, os.O_RDWR|os.O_CREATE|os.O_EXCL|os.O_SYNC, 0644)
+			if lockFileErr == nil {
+				defer func() {
+					lockFile.Close()
+					syscall.Unlink(lockFilePath)
+				}()
+				break
+			} else if os.IsExist(lockFileErr) {
+				randSleepBetweenMS(10, 20)
+				continue
+			} else {
+				return lockFileErr
+			}
+		}
+
+		if _, statErr := os.Stat(destination); statErr != nil {
+			// TODO: consider comparing cksums to verify the files are the same.
+			log.Println("Already downloaded ", destination, " skipping download.")
+			return nil
+		}
+
+		if err = r.bucket.Download(ctx, source, lockFile, nil); err != nil {
+			return err
+		}
+
+		if err = os.Rename(lockFilePath, destination); err != nil {
+			return err
+		}
+
+		return nil
 	}
-
-	defer func() {
-		// TODO: this could be made more robust by handling signals as well
-		lockFile.Close()
-		syscall.Unlink(lockFilePath)
-	}()
-
-	err = r.bucket.Download(ctx, source, lockFile, nil)
-	if err != nil {
-		return err
-	}
-
-	if err = os.Rename(lockFilePath, destination); err != nil {
-		return err
-	}
-
-	return nil
 }
 
 func (r *RemoteHelper) FetchCommand(ctx context.Context, fetchRequest git.FetchRequest) (*git.FetchResponse, error) {
@@ -171,7 +218,7 @@ func (r *RemoteHelper) FetchCommand(ctx context.Context, fetchRequest git.FetchR
 
 	for _, f := range packs {
 		source := f
-		destination := path.Join(destObjectDir, path.Base(f))
+		destination := path.Join(destPackDir, path.Base(f))
 		err := r.download(ctx, source, destination)
 		if err != nil {
 			return nil, err

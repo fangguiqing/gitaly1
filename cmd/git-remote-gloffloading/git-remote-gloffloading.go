@@ -11,6 +11,7 @@ import (
 	"io"
 	"log"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"syscall"
 	"time"
@@ -92,12 +93,17 @@ func main() {
 	}
 	log.Println(fmt.Sprintf("Using repoName %s", repoName))
 
-	tctx, cancel := context.WithTimeout(context.Background(), 300*time.Second)
+	bg := context.Background()
+	signal.NotifyContext(bg, syscall.SIGINT, syscall.SIGABRT, syscall.SIGTERM)
+	tctx, cancel := context.WithTimeout(bg, 300*time.Second)
+
 	defer cancel()
 
 	// TODO: figure out real ENV to allow connection to the bucket.
 	os.Setenv("AWS_ACCESS_KEY_ID", "minio")
 	os.Setenv("AWS_SECRET_ACCESS_KEY", "gdk-minio")
+
+	// TODO: the query parameters are only for the minio afaik.
 	queryParams := "awssdk=v2&disable_https=true&use_path_style=true&region=gdk&endpoint=http%3A%2F%2F127.0.0.1%3A9000"
 
 	bucket, err := blob.OpenBucket(tctx, "s3://"+bucketName+"?"+queryParams)
