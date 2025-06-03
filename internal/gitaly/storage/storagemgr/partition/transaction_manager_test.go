@@ -690,6 +690,7 @@ func generateCommonTests(t *testing.T, ctx context.Context, setup testTransactio
 											{
 												MinIndex: 2,
 												MaxIndex: 2,
+												Locked:   true,
 												References: []git.Reference{
 													{
 														Name:   "refs/heads/main",
@@ -1629,6 +1630,7 @@ func generateCommonTests(t *testing.T, ctx context.Context, setup testTransactio
 											{
 												MinIndex: 2,
 												MaxIndex: 3,
+												Locked:   true,
 												References: []git.Reference{
 													{
 														Name:       "HEAD",
@@ -2271,7 +2273,8 @@ func BenchmarkTransactionManager(b *testing.B) {
 						initialReferenceUpdates,
 					))
 					require.NoError(b, transaction.UpdateReferences(ctx, initialReferenceUpdates))
-					require.NoError(b, transaction.Commit(ctx))
+					_, err = transaction.Commit(ctx)
+					require.NoError(b, err)
 
 					transactionWG.Add(1)
 					go func() {
@@ -2289,7 +2292,8 @@ func BenchmarkTransactionManager(b *testing.B) {
 								updateA,
 							))
 							require.NoError(b, transaction.UpdateReferences(ctx, updateA))
-							assert.NoError(b, transaction.Commit(ctx))
+							_, err = transaction.Commit(ctx)
+							assert.NoError(b, err)
 							updateA, updateB = updateB, updateA
 						}
 					}()

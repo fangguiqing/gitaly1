@@ -7,7 +7,7 @@ stages:
 
 default:
   # This image is generated here: https://gitlab.com/gitlab-org/gitlab-build-images/-/blob/master/.gitlab/ci/gitaly.images.yml
-  image: registry.gitlab.com/gitlab-org/gitlab-build-images/debian-${DEBIAN_VERSION}-golang-${GO_VERSION}-rust-${RUST_VERSION}:git-2.45
+  image: registry.gitlab.com/gitlab-org/gitlab-build-images/debian-${DEBIAN_VERSION}-golang-${GO_VERSION}-rust-${RUST_VERSION}:git-2.49
   tags:
     - saas-linux-large-amd64
   interruptible: true
@@ -60,6 +60,14 @@ variables:
   TEST_UID: 9999
   RAILS_BRANCH_FOR_JOB: "gitaly-ci-jobs-$CI_PIPELINE_IID"
   GITLAB_ADVANCED_SAST_ENABLED: "true"
+
+  # When FF_USE_GIT_NATIVE_CLONE=false: Always uses git fetch regardless of GIT_STRATEGY
+  # When FF_USE_GIT_NATIVE_CLONE=true and GIT_STRATEGY=clone:
+  #       - Git ≥2.49.0: Uses native `git clone --revision` (supports bundle URI)
+  #       - Git <2.49.0: Falls back to `git fetch` automatically
+  FF_USE_GIT_NATIVE_CLONE: "true"
+  GIT_STRATEGY: "clone"
+
 
 include:
   - template: Jobs/SAST.latest.gitlab-ci.yml
@@ -209,6 +217,8 @@ workflow:
 build:
   needs: []
   stage: build
+  tags:
+    - bundle-uri
   cache:
     - <<: *cache_deps_configuration
       policy: pull-push
@@ -234,6 +244,8 @@ build:
 build:binaries:
   needs: []
   stage: build
+  tags:
+    - bundle-uri
   cache:
     - *cache_deps_configuration
     - *cache_go_configuration
@@ -256,6 +268,8 @@ build:binaries:
 
 test:
   <<: *test_definition
+  tags:
+    - bundle-uri
   parallel:
     matrix:
       # The following jobs all test with our default Git version, which is
@@ -316,7 +330,7 @@ test:nightly:
   allow_failure: true
   variables:
     <<: *test_variables
-    OVERRIDE_GIT_VERSION: ""
+    OVERRIDE_GIT_VERSION: "v99.99.99"
   parallel:
     matrix:
       - GIT_VERSION: ["master", "next"]
