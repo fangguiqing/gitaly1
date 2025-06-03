@@ -139,7 +139,7 @@ func (r *RemoteHelper) download(ctx context.Context, source string, destination 
 
 	timeout := time.After(60 * time.Second) // TODO: make this a flag or env variable.
 	sigChan := make(chan os.Signal, 1)
-	signal.Notify(sigChan)
+	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP, syscall.SIGABRT)
 	defer signal.Stop(sigChan)
 
 	go func(lockFilePath string, lockFile **os.File) {
@@ -175,7 +175,7 @@ func (r *RemoteHelper) download(ctx context.Context, source string, destination 
 			}
 		}
 
-		if _, statErr := os.Stat(destination); statErr != nil {
+		if _, statErr := os.Stat(destination); statErr == nil {
 			// TODO: consider comparing cksums to verify the files are the same.
 			log.Println("Already downloaded ", destination, " skipping download.")
 			return nil
