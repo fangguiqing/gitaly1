@@ -193,6 +193,23 @@ func (r *RemoteHelper) download(ctx context.Context, source string, destination 
 	}
 }
 
+func getAlternateObjectDir(envvar string) (string, error) {
+	paths := strings.Split(envvar, ":")
+	for _, path := range paths {
+		if strings.Contains(path, "offloading") {
+			info, err := os.Stat(path)
+			if err != nil {
+				return "", err
+			}
+			if !info.IsDir() {
+				return "", fmt.Errorf("%s is not a directory", path)
+			}
+			return path, nil
+		}
+	}
+	return "", fmt.Errorf("no alternate objects found in environment variable %s", envvar)
+}
+
 func (r *RemoteHelper) FetchCommand(ctx context.Context, fetchRequest git.FetchRequest) (*git.FetchResponse, error) {
 	if !r.options.promisor {
 		return nil, errors.New("the offloading remote helper only supports fetching from promisor remotes")
@@ -205,20 +222,20 @@ func (r *RemoteHelper) FetchCommand(ctx context.Context, fetchRequest git.FetchR
 
 	_, _ = r.logWriter.Write([]byte(fmt.Sprintf("Fetched packs %s\n", strings.Join(packs, ", "))))
 
-	destObjectDir, exists := os.LookupEnv("GIT_ALTERNATE_OBJECT_DIRECTORIES")
+	alternateObjectDirEnvVar, exists := os.LookupEnv("GIT_ALTERNATE_OBJECT_DIRECTORIES")
+	log.Println("alternateObjectDir:", alternateObjectDirEnvVar)
 	if !exists {
 		panic("GIT_ALTERNATE_OBJECT_DIRECTORIES environment variable not set")
 	}
-
-	destPackDir := path.Join(destObjectDir, "pack")
-	err = os.MkdirAll(destPackDir, 0755)
-	if err != nil {
-		return nil, err
+	alternateObjectDir, e := getAlternateObjectDir(alternateObjectDirEnvVar)
+	if e != nil {
+		return nil, e
 	}
+	alternateObjectDir = path.Join(alternateObjectDir, "pack")
 
 	for _, f := range packs {
 		source := f
-		destination := path.Join(destPackDir, path.Base(f))
+		destination := path.Join(alternateObjectDir, path.Base(f))
 		err := r.download(ctx, source, destination)
 		if err != nil {
 			return nil, err

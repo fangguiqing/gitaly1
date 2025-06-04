@@ -532,7 +532,19 @@ func (cf *ExecCommandFactory) newCommand(ctx context.Context, repo storage.Repos
 		commandOpts = append(commandOpts, command.WithFinalizer(cf.trace2Finalizer(trace2Manager)))
 	}
 
-	env = append(env, "GIT_ALTERNATE_OBJECT_DIRECTORIES=/tmp/alternates/offloading/.git/objects")
+	var found int
+	for i, envvar := range env {
+		if strings.HasPrefix(envvar, "GIT_ALTERNATE_OBJECT_DIRECTORIES=") {
+			env[i] = envvar + ":/tmp/alternates/offloading/.git/objects"
+			found++
+		}
+	}
+	if found < 1 {
+		env = append(env, "GIT_ALTERNATE_OBJECT_DIRECTORIES=/tmp/alternates/offloading/.git/objects")
+	}
+	if found > 1 {
+		return nil, fmt.Errorf("multiple alternates found")
+	}
 	commandOpts = append(
 		commandOpts,
 		command.WithEnvironment(env),
