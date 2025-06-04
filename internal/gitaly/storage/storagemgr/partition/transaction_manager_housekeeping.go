@@ -811,7 +811,7 @@ func (mgr *TransactionManager) verifyPackRefsFiles(ctx context.Context, transact
 //
 //   - Uploads objects marked for offloading.
 //
-//   - Updates configurations (git config file, alternates file).
+//   - Updates configurations (git config file).
 //
 //   - Records all file changes in the WAL.
 func (mgr *TransactionManager) prepareOffloading(ctx context.Context, transaction *Transaction) (returnedErr error) {
@@ -916,12 +916,6 @@ func (mgr *TransactionManager) prepareOffloading(ctx context.Context, transactio
 		return fmt.Errorf("setting offloading git config: %w", err)
 	}
 
-	// If the alternates file does not exist in the original repo, we will not log a removal entry.
-	// Otherwise, if it does exist, we will log a removal.
-	if _, err := os.Stat(stats.AlternatesFilePath(workingRepoPath)); !os.IsNotExist(err) {
-		transaction.walEntry.RemoveDirectoryEntry(stats.AlternatesFilePath(transaction.relativePath))
-	}
-
 	// Record WAL entry
 	for file := range oldPackFiles {
 		transaction.walEntry.RemoveDirectoryEntry(filepath.Join(transaction.relativePath, objectsDir, packFileDir, file))
@@ -943,13 +937,6 @@ func (mgr *TransactionManager) prepareOffloading(ctx context.Context, transactio
 		filepath.Join(transaction.relativePath, configFile),
 	); err != nil {
 		return fmt.Errorf("record config file replacement: %w", err)
-	}
-
-	if err := transaction.walEntry.CreateFile(
-		stats.AlternatesFilePath(workingRepoPath),
-		stats.AlternatesFilePath(transaction.relativePath),
-	); err != nil {
-		return fmt.Errorf("record alternates file replacement: %w", err)
 	}
 
 	return nil
