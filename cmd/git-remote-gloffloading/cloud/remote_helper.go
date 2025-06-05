@@ -10,7 +10,6 @@ import (
 	"log"
 	"math/rand"
 	"os"
-	"os/signal"
 	"path"
 	"strconv"
 	"strings"
@@ -137,21 +136,7 @@ func (r *RemoteHelper) download(ctx context.Context, source string, destination 
 
 	lockFilePath := destination + ".lock"
 
-	timeout := time.After(60 * time.Second) // TODO: make this a flag or env variable.
-	sigChan := make(chan os.Signal, 1)
-	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP, syscall.SIGABRT)
-	defer signal.Stop(sigChan)
-
-	go func(lockFilePath string, lockFile **os.File) {
-		s := <-sigChan
-		log.Println("Received signal:", s)
-		if *lockFile != nil {
-			log.Println("Unlinking lock:", lockFilePath)
-			if removeErr := os.Remove(lockFilePath); removeErr != nil {
-				log.Println("Error removing lock file:", removeErr)
-			}
-		}
-	}(lockFilePath, &lockFile)
+	timeout := time.After(1 * time.Hour) // TODO: make this a flag or env variable.
 
 	for {
 		select {
@@ -231,16 +216,15 @@ func (r *RemoteHelper) FetchCommand(ctx context.Context, fetchRequest git.FetchR
 	if e != nil {
 		return nil, e
 	}
-	alternateObjectDir = path.Join(alternateObjectDir, "pack")
+	alternatePackDir := path.Join(alternateObjectDir, "pack")
 
 	for _, f := range packs {
 		source := f
-		destination := path.Join(alternateObjectDir, path.Base(f))
+		destination := path.Join(alternatePackDir, path.Base(f))
 		err := r.download(ctx, source, destination)
 		if err != nil {
 			return nil, err
 		}
-
 	}
 	return nil, nil
 }

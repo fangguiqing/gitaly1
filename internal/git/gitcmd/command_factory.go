@@ -532,18 +532,27 @@ func (cf *ExecCommandFactory) newCommand(ctx context.Context, repo storage.Repos
 		commandOpts = append(commandOpts, command.WithFinalizer(cf.trace2Finalizer(trace2Manager)))
 	}
 
-	var found int
-	for i, envvar := range env {
-		if strings.HasPrefix(envvar, "GIT_ALTERNATE_OBJECT_DIRECTORIES=") {
-			env[i] = envvar + ":/tmp/alternates/offloading/.git/objects"
-			found++
+	// TODO: where should this really be injected?
+
+	if repo != nil {
+		var found int
+		offloadingAlternateObjectsPath := filepath.Join("/tmp/alternates/offloading", repo.GetGlRepository(), "objects")
+		if mkerr := os.MkdirAll(filepath.Join(offloadingAlternateObjectsPath, "pack"), os.ModePerm); mkerr != nil {
+			return nil, mkerr
 		}
-	}
-	if found < 1 {
-		env = append(env, "GIT_ALTERNATE_OBJECT_DIRECTORIES=/tmp/alternates/offloading/.git/objects")
-	}
-	if found > 1 {
-		return nil, fmt.Errorf("multiple alternates found")
+		for i, envvar := range env {
+			if strings.HasPrefix(envvar, "GIT_ALTERNATE_OBJECT_DIRECTORIES=") {
+				env[i] = envvar + ":" + offloadingAlternateObjectsPath
+				found++
+			}
+		}
+		if found < 1 {
+			env = append(env, fmt.Sprintf("GIT_ALTERNATE_OBJECT_DIRECTORIES=%s", offloadingAlternateObjectsPath))
+		}
+		if found > 1 {
+			return nil, fmt.Errorf("multiple alternates found")
+		}
+		env = append(env, "GL_RELATIVE_PATH="+repoPath)
 	}
 	commandOpts = append(
 		commandOpts,
