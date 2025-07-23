@@ -1,5 +1,9 @@
 # Gitaly changelog
 
+## 18.1.3 (2025-07-22)
+
+No changes.
+
 ## 18.1.2 (2025-07-09)
 
 No changes.
